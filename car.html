@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Car Game – Day to Night Fixed</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #87ceeb;
+}
+
+#gameArea {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    overflow: hidden;
+    background: linear-gradient(#87ceeb, #e0f7ff);
+    transition: background 1.5s;
+}
+
+#gameArea.night {
+    background: linear-gradient(#020024, #090979, #000000);
+}
+
+#gameArea.night::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(white 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+#car {
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    width: 80px;
+}
+
+#obstacle {
+    position: absolute;
+    bottom: 20px;
+    width: 60px;
+    height: 60px;
+    background: red;
+}
+
+#score {
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    font-size: 20px;
+    color: white;
+    font-weight: bold;
+    z-index: 2;
+}
+
+#controls {
+    margin: 20px;
+    text-align: center;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    margin: 5px;
+    cursor: pointer;
+}
+
+#gameOver {
+    display: none;
+    text-align: center;
+    font-size: 24px;
+    margin-top: 20px;
+    color: red;
+}
+</style>
+</head>
+
+<body>
+
+<div id="gameArea">
+    <div id="score">Score: 0</div>
+    <img id="car" src="car1.jpg">
+    <div id="obstacle"></div>
+</div>
+
+<div id="controls">
+    <button onclick="togglePause()">Pause / Resume</button>
+    <button onclick="restartGame()">Restart</button>
+</div>
+
+<div id="gameOver"></div>
+
+<audio id="engineSound" loop>
+    <source src="https://www.soundjay.com/transportation/sounds/car-engine-1.mp3">
+</audio>
+
+<audio id="crashSound">
+    <source src="https://www.soundjay.com/transportation/sounds/car-crash-1.mp3">
+</audio>
+
+<script>
+const car = document.getElementById("car");
+const obstacle = document.getElementById("obstacle");
+const scoreText = document.getElementById("score");
+const gameArea = document.getElementById("gameArea");
+const gameOverText = document.getElementById("gameOver");
+
+const engineSound = document.getElementById("engineSound");
+const crashSound = document.getElementById("crashSound");
+
+let carX = 0;
+let score = 0;
+let speed = 1;
+let isPaused = false;
+let gameRunning = true;
+
+engineSound.volume = 0.4;
+
+// Place obstacle at far right
+function setObstaclePosition() {
+    obstacle.style.left = (gameArea.clientWidth - 70) + "px";
+}
+setObstaclePosition();
+window.addEventListener("resize", setObstaclePosition);
+
+// Night should trigger at 60% of screen width
+function checkDayNight() {
+    const triggerPoint = gameArea.clientWidth * 0.6;
+    if (carX >= triggerPoint) {
+        gameArea.classList.add("night");
+    }
+}
+
+const gameLoop = setInterval(() => {
+    if (isPaused || !gameRunning) return;
+
+    engineSound.play();
+
+    carX += speed;
+    score += speed;
+
+    car.style.left = carX + "px";
+    scoreText.innerText = "Score: " + score;
+
+    checkDayNight();
+
+    if (checkCollision(car, obstacle)) {
+        endGame();
+    }
+}, 10);
+
+function togglePause() {
+    isPaused = !isPaused;
+    if (isPaused) engineSound.pause();
+}
+
+function endGame() {
+    gameRunning = false;
+    engineSound.pause();
+    crashSound.play();
+
+    gameOverText.style.display = "block";
+    gameOverText.innerHTML = `🚧 Game Over<br>Final Score: ${score}`;
+}
+
+function restartGame() {
+    carX = 0;
+    score = 0;
+    isPaused = false;
+    gameRunning = true;
+
+    car.style.left = "0px";
+    scoreText.innerText = "Score: 0";
+    gameOverText.style.display = "none";
+    gameArea.classList.remove("night");
+
+    crashSound.pause();
+    crashSound.currentTime = 0;
+    engineSound.currentTime = 0;
+
+    setObstaclePosition();
+}
+
+function checkCollision(a, b) {
+    const r1 = a.getBoundingClientRect();
+    const r2 = b.getBoundingClientRect();
+
+    return !(
+        r1.right < r2.left ||
+        r1.left > r2.right ||
+        r1.bottom < r2.top ||
+        r1.top > r2.bottom
+    );
+}
+</script>
+
+</body>
+</html>
